@@ -23,3 +23,8 @@ output "gcs_bucket" {
   description = "GCS bucket for uploads"
   value       = module.gcs.bucket_name
 }
+
+output "bigquery_dataset" {
+  description = "BigQuery dataset for analytics"
+  value       = module.bigquery.dataset_id
+}

@@ -31,6 +31,7 @@ resource "google_project_service" "apis" {
     "artifactregistry.googleapis.com",
     "vpcaccess.googleapis.com",
     "compute.googleapis.com",
+    "bigquery.googleapis.com",
   ])
   service            = each.value
   disable_on_destroy = false
@@ -108,6 +109,16 @@ module "gcs" {
   depends_on    = [google_project_service.apis]
 }
 
+# ── BigQuery (Analytics) ────────────────────
+
+module "bigquery" {
+  source      = "./modules/bigquery"
+  project_id  = var.project_id
+  location    = var.gcs_location
+  environment = var.environment
+  depends_on  = [google_project_service.apis]
+}
+
 # ── Cloud Run: API ──────────────────────────
 
 module "api" {
@@ -127,11 +138,14 @@ module "api" {
   service_account_email = google_service_account.api.email
 
   env_vars = {
-    DEBUG                = "false"
-    LOG_FORMAT           = "json"
+    DEBUG                 = "false"
+    LOG_FORMAT            = "json"
     USE_REDIS_FOR_LIMITER = "true"
-    STORAGE_BACKEND      = "gcs"
-    GCS_BUCKET           = module.gcs.bucket_name
+    STORAGE_BACKEND       = "gcs"
+    GCS_BUCKET            = module.gcs.bucket_name
+    BQ_DATASET_ID         = module.bigquery.dataset_id
+    BQ_EXPORT_ENABLED     = "true"
+    GCP_PROJECT_ID        = var.project_id
   }
 
   secret_env_vars = {
@@ -165,5 +179,17 @@ resource "google_project_iam_member" "api_storage_admin" {
 resource "google_project_iam_member" "api_cloudsql_client" {
   project = var.project_id
   role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_project_iam_member" "api_bigquery_editor" {
+  project = var.project_id
+  role    = "roles/bigquery.dataEditor"
+  member  = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_project_iam_member" "api_bigquery_job_user" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
   member  = "serviceAccount:${google_service_account.api.email}"
 }
