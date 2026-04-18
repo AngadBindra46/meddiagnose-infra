@@ -238,43 +238,13 @@ services:
       - meddiagnose
     restart: unless-stopped
 
-  # ─────────────────────────────────────────────
-  # Prometheus (metrics collection)
-  # ─────────────────────────────────────────────
-  prometheus:
-    image: prom/prometheus:v2.51.0
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - promdata:/prometheus
-    ports:
-      - "9090:9090"
-    networks:
-      - meddiagnose
-    restart: unless-stopped
-
-  # ─────────────────────────────────────────────
-  # Grafana (dashboards & alerting)
-  # ─────────────────────────────────────────────
-  grafana:
-    image: grafana/grafana:10.4.0
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
-    volumes:
-      - grafanadata:/var/lib/grafana
-    ports:
-      - "3000:3000"
-    depends_on:
-      - prometheus
-    networks:
-      - meddiagnose
-    restart: unless-stopped
+  # Monitoring (Prometheus + Grafana) moved to meddiagnose-monitoring repo.
+  # Run separately: cd ../meddiagnose-monitoring && docker compose up -d
 
 volumes:
   pgdata:
   redisdata:
   uploads:
-  promdata:
-  grafanadata:
 
 networks:
   meddiagnose:
