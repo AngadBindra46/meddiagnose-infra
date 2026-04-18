@@ -1,0 +1,10 @@
+variable "project_id" { type = string }
+variable "region" { type = string }
+variable "environment" { type = string }
+variable "tier" { type = string }
+variable "disk_size_gb" { type = number }
+variable "disk_autoresize" { type = bool }
+variable "ha_enabled" { type = bool }
+variable "backup_enabled" { type = bool }
+variable "point_in_time_recovery" { type = bool }
+variable "vpc_network_id" { type = string }

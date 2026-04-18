@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is gitignored — never commit real values.
+# ─────────────────────────────────────────────
+
+# ── Required ────────────────────────────────
+project_id = "your-gcp-project-id"
+api_image  = "us-central1-docker.pkg.dev/YOUR_PROJECT/meddiagnose/api:latest"
+
+# ── Region / Environment ────────────────────
+# region      = "us-central1"
+# environment = "prod"
+
+# ── Cloud Run: API Service ──────────────────
+# api_cpu           = "2"        # CPUs per instance
+# api_memory        = "1Gi"      # Memory per instance
+# api_min_instances = 1          # 0 = scale to zero
+# api_max_instances = 10
+# api_concurrency   = 80         # Max concurrent requests per instance
+# api_timeout       = 300        # Request timeout (seconds)
+
+# ── Cloud Run: Airflow Worker ───────────────
+# airflow_image         = ""     # Set to enable Airflow on Cloud Run
+# airflow_cpu           = "2"
+# airflow_memory        = "2Gi"
+# airflow_min_instances = 0
+# airflow_max_instances = 3
+
+# ── Cloud SQL (PostgreSQL) ──────────────────
+# db_tier                   = "db-custom-2-4096"  # 2 vCPU, 4GB RAM
+# db_disk_size_gb           = 20
+# db_disk_autoresize        = true
+# db_ha_enabled             = false   # true for production
+# db_backup_enabled         = true
+# db_point_in_time_recovery = true
+
+# ── Memorystore (Redis) ────────────────────
+# redis_tier           = "BASIC"        # STANDARD_HA for production
+# redis_memory_size_gb = 1
+# redis_version        = "REDIS_7_0"
+
+# ── GCS (Upload Storage) ───────────────────
+# gcs_location      = "US"
+# gcs_storage_class = "STANDARD"
+
+# ── Networking ─────────────────────────────
+# vpc_name = "meddiagnose-vpc"
