@@ -1,0 +1,414 @@
+{
+  "realm": "meddiagnose",
+  "enabled": true,
+  "displayName": "MedDiagnose",
+  "loginWithEmailAllowed": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": false,
+  "clientScopes": [
+    {
+      "name": "meddiagnose-attributes",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "linked_doctor_email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "linked_doctor_email",
+            "claim.name": "linked_doctor_email",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultRoles": ["patient"],
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Administrator - full platform access" },
+      { "name": "doctor", "description": "Doctor - view linked patients, diagnoses" },
+      { "name": "patient", "description": "Patient - view own health, link to doctor" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "meddiagnose-admin",
+      "name": "MedDiagnose Admin Portal",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "meddiagnose-admin-secret",
+      "redirectUris": [
+        "http://localhost:8001/api/v1/auth/keycloak/callback",
+        "http://127.0.0.1:8001/api/v1/auth/keycloak/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5175",
+        "http://localhost:8001"
+      ],
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "bearerOnly": false,
+      "defaultClientScopes": ["web-origins", "profile", "email", "meddiagnose-attributes"]
+    },
+    {
+      "clientId": "meddiagnose-doctor",
+      "name": "MedDiagnose Doctor Portal",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "meddiagnose-doctor-secret",
+      "redirectUris": [
+        "http://localhost:8001/api/v1/auth/keycloak/callback",
+        "http://127.0.0.1:8001/api/v1/auth/keycloak/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5175",
+        "http://localhost:8001"
+      ],
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "bearerOnly": false,
+      "defaultClientScopes": ["web-origins", "profile", "email", "meddiagnose-attributes"]
+    },
+    {
+      "clientId": "meddiagnose-patient",
+      "name": "MedDiagnose Patient Portal",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "meddiagnose-patient-secret",
+      "redirectUris": [
+        "http://localhost:8001/api/v1/auth/keycloak/callback",
+        "http://127.0.0.1:8001/api/v1/auth/keycloak/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5175",
+        "http://localhost:8001"
+      ],
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "bearerOnly": false,
+      "defaultClientScopes": ["web-origins", "profile", "email", "meddiagnose-attributes"]
+    }
+  ],
+  "users": [
+    {
+      "username": "keycloak-admin",
+      "email": "keycloak.admin@meddiagnose.demo",
+      "firstName": "Keycloak",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["admin"],
+      "credentials": [
+        { "type": "password", "value": "Admin@123", "temporary": false }
+      ]
+    },
+    {
+      "username": "doctor@meddiagnose.demo",
+      "email": "doctor@meddiagnose.demo",
+      "firstName": "Dr. Sarah",
+      "lastName": "Mitchell",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["doctor"],
+      "credentials": [
+        { "type": "password", "value": "Doctor@123", "temporary": false }
+      ]
+    },
+    {
+      "username": "doctor2@meddiagnose.demo",
+      "email": "doctor2@meddiagnose.demo",
+      "firstName": "Dr. Arjun",
+      "lastName": "Patel",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["doctor"],
+      "credentials": [
+        { "type": "password", "value": "Doctor@123", "temporary": false }
+      ]
+    },
+    {
+      "username": "keycloak-doctor",
+      "email": "keycloak.doctor@meddiagnose.demo",
+      "firstName": "Dr. Sarah",
+      "lastName": "Mitchell",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["doctor"],
+      "credentials": [
+        { "type": "password", "value": "Doctor@123", "temporary": false }
+      ]
+    },
+    {
+      "username": "sarah.johnson@meddiagnose.demo",
+      "email": "sarah.johnson@meddiagnose.demo",
+      "firstName": "Sarah",
+      "lastName": "Johnson",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Sarah@2024", "temporary": false }]
+    },
+    {
+      "username": "michael.chen@meddiagnose.demo",
+      "email": "michael.chen@meddiagnose.demo",
+      "firstName": "Michael",
+      "lastName": "Chen",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Michael@2024", "temporary": false }]
+    },
+    {
+      "username": "priya.sharma@meddiagnose.demo",
+      "email": "priya.sharma@meddiagnose.demo",
+      "firstName": "Priya",
+      "lastName": "Sharma",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Priya@2024", "temporary": false }]
+    },
+    {
+      "username": "james.wilson@meddiagnose.demo",
+      "email": "james.wilson@meddiagnose.demo",
+      "firstName": "James",
+      "lastName": "Wilson",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "James@2024", "temporary": false }]
+    },
+    {
+      "username": "maria.garcia@meddiagnose.demo",
+      "email": "maria.garcia@meddiagnose.demo",
+      "firstName": "Maria",
+      "lastName": "Garcia",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Maria@2024", "temporary": false }]
+    },
+    {
+      "username": "david.kim@meddiagnose.demo",
+      "email": "david.kim@meddiagnose.demo",
+      "firstName": "David",
+      "lastName": "Kim",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "David@2024", "temporary": false }]
+    },
+    {
+      "username": "emily.davis@meddiagnose.demo",
+      "email": "emily.davis@meddiagnose.demo",
+      "firstName": "Emily",
+      "lastName": "Davis",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Emily@2024", "temporary": false }]
+    },
+    {
+      "username": "robert.martinez@meddiagnose.demo",
+      "email": "robert.martinez@meddiagnose.demo",
+      "firstName": "Robert",
+      "lastName": "Martinez",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Robert@2024", "temporary": false }]
+    },
+    {
+      "username": "anita.patel@meddiagnose.demo",
+      "email": "anita.patel@meddiagnose.demo",
+      "firstName": "Anita",
+      "lastName": "Patel",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Anita@2024", "temporary": false }]
+    },
+    {
+      "username": "william.brown@meddiagnose.demo",
+      "email": "william.brown@meddiagnose.demo",
+      "firstName": "William",
+      "lastName": "Brown",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "William@2024", "temporary": false }]
+    },
+    {
+      "username": "lisa.anderson@meddiagnose.demo",
+      "email": "lisa.anderson@meddiagnose.demo",
+      "firstName": "Lisa",
+      "lastName": "Anderson",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Lisa@2024", "temporary": false }]
+    },
+    {
+      "username": "raj.kumar@meddiagnose.demo",
+      "email": "raj.kumar@meddiagnose.demo",
+      "firstName": "Raj",
+      "lastName": "Kumar",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Raj@2024", "temporary": false }]
+    },
+    {
+      "username": "jennifer.taylor@meddiagnose.demo",
+      "email": "jennifer.taylor@meddiagnose.demo",
+      "firstName": "Jennifer",
+      "lastName": "Taylor",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Jennifer@2024", "temporary": false }]
+    },
+    {
+      "username": "christopher.lee@meddiagnose.demo",
+      "email": "christopher.lee@meddiagnose.demo",
+      "firstName": "Christopher",
+      "lastName": "Lee",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Chris@2024", "temporary": false }]
+    },
+    {
+      "username": "amanda.white@meddiagnose.demo",
+      "email": "amanda.white@meddiagnose.demo",
+      "firstName": "Amanda",
+      "lastName": "White",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Amanda@2024", "temporary": false }]
+    },
+    {
+      "username": "daniel.thompson@meddiagnose.demo",
+      "email": "daniel.thompson@meddiagnose.demo",
+      "firstName": "Daniel",
+      "lastName": "Thompson",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Daniel@2024", "temporary": false }]
+    },
+    {
+      "username": "sneha.reddy@meddiagnose.demo",
+      "email": "sneha.reddy@meddiagnose.demo",
+      "firstName": "Sneha",
+      "lastName": "Reddy",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Sneha@2024", "temporary": false }]
+    },
+    {
+      "username": "thomas.clark@meddiagnose.demo",
+      "email": "thomas.clark@meddiagnose.demo",
+      "firstName": "Thomas",
+      "lastName": "Clark",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Thomas@2024", "temporary": false }]
+    },
+    {
+      "username": "rachel.green@meddiagnose.demo",
+      "email": "rachel.green@meddiagnose.demo",
+      "firstName": "Rachel",
+      "lastName": "Green",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Rachel@2024", "temporary": false }]
+    },
+    {
+      "username": "kevin.nguyen@meddiagnose.demo",
+      "email": "kevin.nguyen@meddiagnose.demo",
+      "firstName": "Kevin",
+      "lastName": "Nguyen",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["doctor2@meddiagnose.demo"] },
+      "credentials": [{ "type": "password", "value": "Kevin@2024", "temporary": false }]
+    },
+    {
+      "username": "keycloak-patient1",
+      "email": "keycloak.patient1@meddiagnose.demo",
+      "firstName": "John",
+      "lastName": "Patient",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["keycloak.doctor@meddiagnose.demo"] },
+      "credentials": [
+        { "type": "password", "value": "Patient@123", "temporary": false }
+      ]
+    },
+    {
+      "username": "keycloak-patient2",
+      "email": "keycloak.patient2@meddiagnose.demo",
+      "firstName": "Jane",
+      "lastName": "Patient",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["patient"],
+      "attributes": { "linked_doctor_email": ["keycloak.doctor@meddiagnose.demo"] },
+      "credentials": [
+        { "type": "password", "value": "Patient@123", "temporary": false }
+      ]
+    }
+  ]
+}

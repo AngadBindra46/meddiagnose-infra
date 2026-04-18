@@ -1,0 +1,281 @@
+version: "3.9"
+
+x-api-common: &api-common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile.prod
+  env_file: .env.prod
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - uploads:/app/uploads
+  networks:
+    - meddiagnose
+
+services:
+  # ─────────────────────────────────────────────
+  # Nginx reverse proxy / load balancer
+  # ─────────────────────────────────────────────
+  nginx:
+    build: ./nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+      - inference
+    volumes:
+      - uploads:/app/uploads:ro
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # API server (scalable — run multiple replicas)
+  # ─────────────────────────────────────────────
+  api:
+    <<: *api-common
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+
+  # ─────────────────────────────────────────────
+  # Celery worker — default queue (notifications, light tasks)
+  # ─────────────────────────────────────────────
+  celery-worker:
+    <<: *api-common
+    command: >
+      celery -A app.celery_app:celery worker
+      --loglevel=info
+      --concurrency=4
+      --queues=default
+      --max-tasks-per-child=100
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+
+  # ─────────────────────────────────────────────
+  # Celery worker — GPU queue (inference tasks)
+  # ─────────────────────────────────────────────
+  celery-gpu-worker:
+    <<: *api-common
+    command: >
+      celery -A app.celery_app:celery worker
+      --loglevel=info
+      --concurrency=1
+      --queues=gpu
+      --max-tasks-per-child=50
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1G
+
+  # ─────────────────────────────────────────────
+  # Celery Beat — periodic task scheduler
+  # ─────────────────────────────────────────────
+  celery-beat:
+    <<: *api-common
+    command: >
+      celery -A app.celery_app:celery beat
+      --loglevel=info
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+
+  # ─────────────────────────────────────────────
+  # GPU Inference service (dedicated container)
+  # ─────────────────────────────────────────────
+  inference:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.gpu
+    env_file: .env.prod
+    environment:
+      - USE_GPU=true
+      - MEDGEMMA_MODEL_ID=google/medgemma-4b-it
+    deploy:
+      replicas: 1
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+        limits:
+          cpus: "4"
+          memory: 16G
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # PostgreSQL database
+  # ─────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: meddiagnose
+      POSTGRES_USER: meddiagnose
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meddiagnose_prod_secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meddiagnose"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Kafka (parallel bulk diagnosis processing)
+  # ─────────────────────────────────────────────
+  kafka:
+    image: apache/kafka:latest
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Kafka diagnosis consumer (Vertex AI / Ollama)
+  # Run multiple replicas for parallel inference
+  # ─────────────────────────────────────────────
+  kafka-diagnosis-consumer:
+    <<: *api-common
+    command: python -m app.workers.kafka_diagnosis_consumer
+    environment:
+      KAFKA_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_USE_VERTEX_AI: ${KAFKA_USE_VERTEX_AI:-true}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID}
+      VERTEX_AI_LOCATION: ${VERTEX_AI_LOCATION:-us-central1}
+      MEDGEMMA_ENDPOINT_4B: ${MEDGEMMA_ENDPOINT_4B}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1G
+
+  # ─────────────────────────────────────────────
+  # Redis (caching + Celery broker + rate limiting)
+  # ─────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+      --appendonly yes
+    volumes:
+      - redisdata:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 768M
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Prometheus (metrics collection)
+  # ─────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Grafana (dashboards & alerting)
+  # ─────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.0
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - meddiagnose
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  promdata:
+  grafanadata:
+
+networks:
+  meddiagnose:
+    driver: bridge
