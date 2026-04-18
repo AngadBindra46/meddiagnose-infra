@@ -36,6 +36,16 @@ resource "google_project_service" "apis" {
   disable_on_destroy = false
 }
 
+# ── Artifact Registry ────────────────────────
+
+module "artifact_registry" {
+  source        = "./modules/artifact-registry"
+  project_id    = var.project_id
+  region        = var.region
+  repository_id = "meddiagnose"
+  depends_on    = [google_project_service.apis]
+}
+
 # ── VPC Network ──────────────────────────────
 
 module "vpc" {

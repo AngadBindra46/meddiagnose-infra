@@ -3,6 +3,11 @@ output "api_url" {
   value       = module.api.service_url
 }
 
+output "docker_registry" {
+  description = "Artifact Registry URL for pushing images"
+  value       = module.artifact_registry.repository_url
+}
+
 output "database_connection" {
   description = "Cloud SQL connection name (for Cloud SQL Proxy)"
   value       = module.cloud_sql.connection_name

@@ -5,12 +5,19 @@ Infrastructure, deployment, and configuration for the MedDiagnose platform. Cont
 ## Contents
 
 ```
+Makefile                       # make start / stop / status / deploy / logs
+scripts/
+  start.sh                     # Bootstrap entire platform on GCP
+  stop.sh                      # Tear down all GCP resources
+  status.sh                    # Health check all services
+  deploy.sh                    # Legacy production deploy
 terraform/                     # Terraform IaC for GCP
   main.tf                      # Root module: enables APIs, wires modules
   variables.tf                 # All tunable knobs (CPU, memory, scaling, DB, Redis)
   outputs.tf                   # Key outputs (API URL, DB connection, etc.)
   terraform.tfvars.example     # Example values — copy to terraform.tfvars
   modules/
+    artifact-registry/         # Docker image repository
     cloud-run/                 # Cloud Run v2 service (API, workers)
     cloud-sql/                 # PostgreSQL 16 with HA, backups, PITR
     redis/                     # Memorystore Redis
@@ -22,8 +29,50 @@ docker-compose.prod.yml        # Prod: Full stack with replicas + resource limit
 k8s/                           # Kubernetes manifests (legacy)
 nginx/                         # Reverse proxy config
 keycloak/                      # SSO realm config
-scripts/                       # Deploy + dev startup scripts
 docs/                          # Architecture docs
+```
+
+## Start the Whole Platform
+
+One command to provision all GCP infrastructure, build the API image, and deploy:
+
+```bash
+# 1. Configure your settings
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+# Edit terraform.tfvars with your project_id
+
+# 2. Start everything
+make start
+
+# Or with no prompts
+make start-fast
+```
+
+That's it. The start script handles: state bucket creation, Artifact Registry, Docker build + push, VPC, Cloud SQL, Redis, GCS, Secret Manager, and Cloud Run deployment — in the correct order.
+
+### Other commands
+
+```bash
+make status        # Check all service health
+make deploy        # Rebuild & redeploy API only (infra already exists)
+make infra         # Provision infra only (no Docker build)
+make stop          # Tear down all GCP resources
+make logs          # Tail Cloud Run logs
+make plan          # Preview Terraform changes
+make apply         # Apply Terraform changes
+make output        # Show API URL, DB connection, etc.
+```
+
+Or use the scripts directly:
+
+```bash
+./scripts/start.sh                      # Full deploy
+./scripts/start.sh --infra-only         # Infrastructure only
+./scripts/start.sh --deploy-only        # Rebuild + redeploy API
+./scripts/start.sh --auto-approve       # No Terraform prompts
+./scripts/start.sh --api-dir ../api     # Custom API repo path
+./scripts/status.sh                     # Service status
+./scripts/stop.sh                       # Destroy everything
 ```
 
 ## Terraform (GCP Infrastructure)
@@ -32,9 +81,10 @@ docs/                          # Architecture docs
 
 - [Terraform >= 1.5](https://developer.hashicorp.com/terraform/downloads)
 - [gcloud CLI](https://cloud.google.com/sdk/docs/install) authenticated
+- [Docker](https://docs.docker.com/get-docker/) running
 - A GCP project with billing enabled
 
-### Setup
+### Manual setup (if not using `make start`)
 
 ```bash
 cd terraform
